@@ -2,59 +2,25 @@
 
 ## Problem & user
 
-_The user problem and who has it._
+Product managers at RocketShip spend hours by hand reading scattered Slack threads, Jira issues, Zendesk tickets, Gong call notes, and the Notion roadmap to decide what to act on next. The loudest or most recent signal wins by default, and conflicting evidence is often missed. The user is the product manager who owns a team's roadmap. Juno does the cross-source reading, and the PM decides.
 
 ## The harness
 
 | Surface | Specification |
 |---|---|
-| 01 Context | _what Juno gets to see_ |
-| 02 Tools | _the verb list_ |
-| 03 Loop | _turn ceiling and escalation_ |
-| 04 Memory | _what persists, at what scope_ |
-| 05 Permissions | _read … · draft … · write … · send …_ |
-| 06 Verification | _the check before output ships_ |
+| 01 Context | Read-only access to the last 14 days of #product-feedback and #escalations (Slack), Jira bugs and feature requests, Zendesk tickets, Gong call notes, and the Notion roadmap. HR, finance, and private DMs are excluded at the connector layer. Sources are pulled fresh at each request. An unreachable source halts the run and hands back to the PM. |
+| 02 Tools | Five read tools (search_slack, get_jira_issues, get_tickets, get_call_notes, read_roadmap), one draft tool (draft_synthesis_report), one write tool (post_report_to_notion). No send tool exists. |
+| 03 Loop | At most 5 tool turns per request. Stops and hands back to the PM when a source is unreachable, a theme has only one independent source, or sources conflict. Proposed targets: median under 30 seconds and p95 under 90 seconds end to end; cost under $0.25 per report, with a hard cap of $0.40 per request. |
+| 04 Memory | Per team: the theme list and PM decisions on past themes persist for 90 days, rolling from the last time the theme or decision was written. Raw signals live only for the session. A PM override always beats the model's output. |
+| 05 Permissions | read auto · draft auto · write confirm · send blocked |
+| 06 Verification | Every finding must cite a source ID that exists in this request's input, and every quote must match the source word for word. Any finding that fails moves to a "For PM review" section with the reason. Nothing is silently dropped. |
 
 ## 01 Context · Data Requirements
 
-- **Required sources:** _name actual systems and documents, not "internal docs."_
-- **Deliberate exclusions:** _what you left out, and why._
-- **How fresh it must be:** _how fast a change in a source becomes a change in the answer._
-- **When a source is unreachable:** _fail loudly, or degrade how?_
-
-## 02 Tools · System Capabilities
-
-- **The verb list:** _every function Juno may call, with its side-effect class (read / draft / write / send)._
-- **Deliberate omissions:** _the tools you did not build, and why. Name at least one._
-
-## 03 Loop · AI Costs & Latency
-
-- **Turn ceiling:** _e.g. 5 turns per request._
-- **Escalation trigger:** _what makes it stop and hand back to a human._
-- **Latency and cost target:** _e.g. most requests finish in under 8 seconds, under $0.12 per task._
-
-## 04 Memory · Data Requirements
-
-- **What persists, at what scope:** _turn, session, user, or team._
-- **How long it keeps it:** _a time limit for each fact._
-- **Write rules:** _who outranks the model when a human disagrees._
-
-## 05 Permissions · AI Risks & Mitigations
-
-| Side-effect class | Tier |
-|---|---|
-| read | _auto / confirm / blocked_ |
-| draft | _auto / confirm / blocked_ |
-| write | _auto / confirm / blocked_ |
-| send | _auto / confirm / blocked_ |
-
-**Justification:** _blast radius and recoverability for each non-obvious tier._
-
-## 06 Verification · AI Testing & Measurement
-
-- **The check before output ships:** _what is checked, against what bar._
-- **Failure behavior:** _what happens when the check fails. Silently dropping the output is never the answer._
-
-## Out of scope
-
-_Any capability not in the verb list, and any action tiered `blocked`. Both are decisions on the record, not omissions._
+- **Required sources:**
+  - Slack: #product-feedback and #escalations, messages from the last 14 days, via search_slack. Threads are read in full, not just the top message.
+  - Jira: bugs and feature requests updated in the last 14 days, via get_jira_issues. Each issue's comments are included.
+  - Zendesk: tickets created or updated in the last 14 days, via get_tickets. Each ticket keeps its ID, tags, and customer tier.
+  - Gong: call notes from the last 14 days, via get_call_notes. Each note keeps its call ID and date.
+  - Notion: the current roadmap page, via read_roadmap. Only the roadmap is read, not other Notion pages.
+- **Deliberate exclusions:** HR, finance, and private DMs are excluded at the connector layer, not just at prompt level. The P
